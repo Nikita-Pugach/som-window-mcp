@@ -170,8 +170,9 @@ def wait_for_element(
 
     name and automation_id are case-insensitive substrings; control_type is an
     exact case-insensitive type ("Button", "Edit", "Tab", ...). At least one
-    filter is required. name and automation_id are usually stable across
-    languages; prefer them when possible.
+    filter is required. control_type and automation_id are stable across
+    languages; name is localized by Windows, so prefer the other two when a
+    window changes language.
 
     timeout is seconds (default 10, max 60); interval is the pause between
     polls (default 0.5, capped 0.05-5). Read-only: it only reads the tree.
