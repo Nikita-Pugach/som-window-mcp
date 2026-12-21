@@ -69,6 +69,68 @@ def resolve_window(
     return matches[0], None
 
 
+def find_elements(
+    nodes: list[dict],
+    name: str = "",
+    control_type: str = "",
+    automation_id: str = "",
+) -> list[dict]:
+    """Elements matching every given filter.
+
+    name and automation_id are case-insensitive substrings; control_type is an
+    exact case-insensitive match ("Button", "Edit", "Tab", ...). With no
+    filters nothing matches: waiting for "anything" is not a useful wait.
+    """
+    needle_name = name.strip().casefold()
+    needle_type = control_type.strip().casefold()
+    needle_id = automation_id.strip().casefold()
+    if not (needle_name or needle_type or needle_id):
+        return []
+
+    matches = []
+    for node in nodes:
+        if needle_name and needle_name not in (node.get("name") or "").casefold():
+            continue
+        if needle_type and (node.get("type") or "").casefold() != needle_type:
+            continue
+        if needle_id and needle_id not in (node.get("id") or "").casefold():
+            continue
+        matches.append(node)
+    return matches
+
+
+def describe_filters(name: str = "", control_type: str = "", automation_id: str = "") -> str:
+    parts = []
+    if name.strip():
+        parts.append(f"name~{name.strip()!r}")
+    if control_type.strip():
+        parts.append(f"type={control_type.strip()!r}")
+    if automation_id.strip():
+        parts.append(f"id~{automation_id.strip()!r}")
+    return ", ".join(parts)
+
+
+def _node_line(node: dict) -> str:
+    name = node.get("name") or "<noname>"
+    if len(name) > MAX_NAME:
+        name = name[:MAX_NAME] + "..."
+    rect = node["rect"]
+    extras = []
+    if node.get("id"):
+        extras.append(f"id={node['id']}")
+    if node.get("value"):
+        extras.append(f'value="{node["value"][:40]}"')
+    if node.get("offscreen"):
+        extras.append("offscreen")
+    if node.get("enabled") is False:
+        extras.append("disabled")
+    suffix = ("  " + " ".join(extras)) if extras else ""
+    return (
+        f"{node['path']:<9} {node['type']:<13} \"{name}\" "
+        f"@{rect[0]},{rect[1]} {rect[2]}x{rect[3]}{suffix}"
+    )
+
+
 def format_window_list(windows: list[dict], own_elevated: bool) -> str:
     header = [
         f"{len(windows)} visible window(s), foreground first.",
@@ -122,24 +184,7 @@ def format_tree(window: dict, result: dict) -> str:
 
     lines.append("")
     for node in nodes:
-        name = node.get("name") or "<noname>"
-        if len(name) > MAX_NAME:
-            name = name[:MAX_NAME] + "..."
-        rect = node["rect"]
-        extras = []
-        if node.get("id"):
-            extras.append(f"id={node['id']}")
-        if node.get("value"):
-            extras.append(f'value="{node["value"][:40]}"')
-        if node.get("offscreen"):
-            extras.append("offscreen")
-        if node.get("enabled") is False:
-            extras.append("disabled")
-        suffix = ("  " + " ".join(extras)) if extras else ""
-        lines.append(
-            f"{node['path']:<9} {node['type']:<13} \"{name}\" "
-            f"@{rect[0]},{rect[1]} {rect[2]}x{rect[3]}{suffix}"
-        )
+        lines.append(_node_line(node))
 
     if meta.get("truncated"):
         lines.append("")
@@ -204,6 +249,35 @@ def format_element(window: dict, result: dict) -> str:
     lines.append(
         f"visited={meta.get('visited', 0)} nodes, {meta.get('elapsed_ms', 0)}ms"
     )
+    return "\n".join(lines)
+
+
+def format_wait_result(window: dict, result: dict, matches: list[dict], elapsed: float) -> str:
+    """The element(s) a wait_for_element call found, with timing."""
+    meta = result.get("meta", {})
+    lines = [
+        f'window: "{window["title"][:MAX_TITLE]}" ({window["process"]}, hwnd={window["hwnd"]})',
+        f"found after {elapsed:.2f}s: {len(matches)} match(es) "
+        f"(visited={meta.get('visited', 0)} nodes, {meta.get('elapsed_ms', 0)}ms)",
+    ]
+    for node in matches[:10]:
+        lines.append(_node_line(node))
+    if len(matches) > 10:
+        lines.append(f"... {len(matches) - 10} more")
+    return "\n".join(lines)
+
+
+def format_wait_timeout(window: dict, result: dict, filters: str, elapsed: float) -> str:
+    """The last tree state when a wait_for_element call gave up."""
+    meta = result.get("meta", {})
+    lines = [
+        f'window: "{window["title"][:MAX_TITLE]}" ({window["process"]}, hwnd={window["hwnd"]})',
+        f"timeout after {elapsed:.1f}s: no element matching {filters}",
+        f"visited={meta.get('visited', 0)} nodes, last tree {meta.get('elapsed_ms', 0)}ms"
+        + (", truncated" if meta.get("truncated") else ""),
+    ]
+    if window["occluded"]:
+        lines.append("note: window is covered by another window (tree is still valid).")
     return "\n".join(lines)
 
 

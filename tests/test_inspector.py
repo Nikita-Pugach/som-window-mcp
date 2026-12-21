@@ -140,6 +140,39 @@ def test_format_tree_warns_when_window_is_covered():
     assert "covered" in text
 
 
+def test_find_elements_matches_name_substring_case_insensitive():
+    nodes = [node("0.1", name="Save"), node("0.2", name="Cancel")]
+    assert [n["path"] for n in inspector.find_elements(nodes, name="sav")] == ["0.1"]
+
+
+def test_find_elements_matches_type_exactly():
+    nodes = [node("0.1", "Button", "Save"), node("0.2", "Edit", "Save")]
+    found = inspector.find_elements(nodes, name="Save", control_type="button")
+    assert [n["path"] for n in found] == ["0.1"]
+    assert inspector.find_elements(nodes, control_type="But") == []
+
+
+def test_find_elements_requires_all_filters_and_one_of_them():
+    nodes = [node("0.1", id="saveBtn"), node("0.2", name="Save")]
+    assert [n["path"] for n in inspector.find_elements(nodes, automation_id="savebtn")] == ["0.1"]
+    assert inspector.find_elements(nodes, name="Save", automation_id="other") == []
+    assert inspector.find_elements(nodes) == []
+
+
+def test_wait_result_lists_matches_and_timing():
+    matches = [node("0.1", name="Save")]
+    text = inspector.format_wait_result(WINDOWS[0], sample_tree(matches), matches, 0.42)
+    assert "found after 0.42s: 1 match(es)" in text
+    assert "0.1" in text and "Save" in text
+
+
+def test_wait_timeout_names_the_filters():
+    filters = inspector.describe_filters(name="Save", control_type="Button")
+    text = inspector.format_wait_timeout(WINDOWS[0], sample_tree([]), filters, 2.0)
+    assert "timeout after 2.0s" in text
+    assert "name~'Save'" in text and "type='Button'" in text
+
+
 # ---------------------------------------------------------------------- som
 def mark(number, **node_extra):
     data = node(f"0.{number}", **node_extra)

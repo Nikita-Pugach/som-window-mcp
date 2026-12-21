@@ -10,8 +10,9 @@ pixels, and without giving it a mouse.
 [![tests](https://github.com/Nikita-Pugach/som-window-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikita-Pugach/som-window-mcp/actions/workflows/ci.yml)
 [![Nikita-Pugach/som-window-mcp MCP server](https://glama.ai/mcp/servers/Nikita-Pugach/som-window-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Nikita-Pugach/som-window-mcp)
 
-> Status: **v0.3** — five read-only tools: window list, accessibility tree,
-> single-element inspection, plain capture, and the numbered Set-of-Mark overlay.
+> Status: **v0.4** - six read-only tools: window list, accessibility tree,
+> single-element inspection, plain capture, the numbered Set-of-Mark overlay,
+> and waiting for an element to appear.
 
 ![Explorer with every control numbered, captured while covered by other windows](docs/demo.gif)
 
@@ -42,6 +43,7 @@ window still captures cleanly and only that window is in the image.
 | `inspect_element` | Full content of one element by path: value, bounded text, and a summary of its immediate children |
 | `capture_window` | One window's pixels, even while covered, plus the screen position of image pixel `(0,0)` |
 | `capture_som` | The same capture with a **numbered box on every interactive element**, plus a legend that maps each number to a real screen rect |
+| `wait_for_element` | Polls the tree until an element matching `name` / `control_type` / `automation_id` appears, then returns its path and rect (or a timeout with the last tree summary) |
 
 There is no click, no typing, no mouse movement, and no code execution anywhere
 in this package.
@@ -211,9 +213,8 @@ managers and banking apps out of the loop.
 
 ## Roadmap
 
-- `0.4` — optional actions (`--enable-actions`) in a **separate** package, so
-  this core stays provably read-only
-- `0.5` — `wait_for_element`, for UIs that settle slowly after a click
+- optional actions (`--enable-actions`) in a **separate** package, so this core
+  stays provably read-only
 
 ## Development
 
@@ -222,8 +223,9 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The unit tests cover window resolution, formatting, overlay selection and
-encoding. They do not touch Win32, so they run in a quarter of a second.
+The unit tests cover window resolution, formatting, overlay selection, element
+waiting and encoding. They do not touch Win32, so they finish in a couple of
+seconds.
 
 ## License
 

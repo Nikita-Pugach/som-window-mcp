@@ -1,11 +1,12 @@
 """MCP server: read-only eyes for Windows desktop windows.
 
-Three tools, no input injection, no clicks. The server can look, not touch.
+Six tools, no input injection, no clicks. The server can look, not touch.
 """
 
 from __future__ import annotations
 
 import sys
+import time
 
 from mcp.server.mcpserver import Image, MCPServer
 
@@ -22,6 +23,8 @@ Typical flow:
 3. capture_window(hwnd) -> pixels of that window only, even if it is covered.
 4. capture_som(hwnd) -> the same capture with numbered boxes on every control,
    for when you need to locate something visually or in a dense layout.
+5. wait_for_element(hwnd, name=..., control_type=...) -> poll the tree until a
+   control appears, for UIs that settle slowly after an action.
 
 Nothing here clicks, types or moves the mouse. Coordinate space is physical
 screen pixels, and captures report the screen position of image pixel (0,0).
@@ -33,7 +36,7 @@ still work); minimised windows and some GPU surfaces capture blank.
 
 mcp = MCPServer(
     "som-window-mcp",
-    version="0.3.1",
+    version="0.4.0",
     instructions=INSTRUCTIONS,
 )
 
@@ -144,6 +147,96 @@ def get_ui_tree(
         return f"UI Automation failed: {exc}"
 
     return inspector.format_tree(match, result)
+
+
+@mcp.tool()
+def wait_for_element(
+    window: str,
+    name: str = "",
+    control_type: str = "",
+    automation_id: str = "",
+    timeout: float = 10.0,
+    interval: float = 0.5,
+    max_depth: int = 8,
+    max_nodes: int = 600,
+    include_text: bool = False,
+    include_containers: bool = False,
+) -> str:
+    """Wait until an element appears in a window's UI Automation tree.
+
+    Use this after an action that makes a dialog, menu or button appear
+    asynchronously. It polls get_ui_tree until an element matches all given
+    filters, then returns its path, type, name and screen rect.
+
+    name and automation_id are case-insensitive substrings; control_type is an
+    exact case-insensitive type ("Button", "Edit", "Tab", ...). At least one
+    filter is required. name and automation_id are usually stable across
+    languages; prefer them when possible.
+
+    timeout is seconds (default 10, max 60); interval is the pause between
+    polls (default 0.5, capped 0.05-5). Read-only: it only reads the tree.
+    Returns "found after ..." with up to 10 matches, or "timeout after ..."
+    with the last tree summary.
+    """
+    if not win32.IS_WINDOWS:
+        return WINDOWS_ONLY
+    filters = inspector.describe_filters(name, control_type, automation_id)
+    if not filters:
+        return "give at least one of name, control_type or automation_id"
+
+    timeout = max(0.0, min(float(timeout), 60.0))
+    interval = max(0.05, min(float(interval), 5.0))
+    depth = max(0, min(max_depth, 12))
+    nodes_budget = max(10, min(max_nodes, 20000))
+
+    started = time.monotonic()
+    deadline = started + timeout
+    last_error: str | None = None
+    last_match: dict | None = None
+    last_result: dict | None = None
+
+    while True:
+        windows = win32.list_windows()
+        match, error = inspector.resolve_window(window, windows)
+        if error:
+            last_error = error
+        else:
+            assert match is not None
+            problem = _elevation_problem(match)
+            if problem:
+                return problem
+            try:
+                result = _worker.tree(
+                    match["hwnd"],
+                    max_depth=depth,
+                    max_nodes=nodes_budget,
+                    include_text=include_text,
+                    include_containers=include_containers,
+                )
+            except WorkerError as exc:
+                return f"UI Automation failed: {exc}"
+            last_match = match
+            last_result = result
+            last_error = None
+            matches = inspector.find_elements(
+                result.get("nodes", []),
+                name=name,
+                control_type=control_type,
+                automation_id=automation_id,
+            )
+            if matches:
+                elapsed = time.monotonic() - started
+                return inspector.format_wait_result(match, result, matches, elapsed)
+
+        now = time.monotonic()
+        if now >= deadline:
+            break
+        time.sleep(min(interval, deadline - now))
+
+    elapsed = time.monotonic() - started
+    if last_match is not None and last_result is not None:
+        return inspector.format_wait_timeout(last_match, last_result, filters, elapsed)
+    return f"timeout after {elapsed:.1f}s: {last_error or 'window not found'}"
 
 
 @mcp.tool()
