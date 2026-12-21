@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "som-window-mcp"
 version = "0.4.1"
 description = "Read-only MCP server that lets AI agents see Windows desktop UI: window list, UI Automation tree, and occlusion-proof screenshots."
+authors = [{ name = "Nikita Pugach" }]
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -23,6 +24,11 @@ dependencies = [
 
 [project.scripts]
 som-window-mcp = "som_window_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/Nikita-Pugach/som-window-mcp"
+Repository = "https://github.com/Nikita-Pugach/som-window-mcp"
+Issues = "https://github.com/Nikita-Pugach/som-window-mcp/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

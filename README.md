@@ -10,7 +10,7 @@ pixels, and without giving it a mouse.
 [![tests](https://github.com/Nikita-Pugach/som-window-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Nikita-Pugach/som-window-mcp/actions/workflows/ci.yml)
 [![Nikita-Pugach/som-window-mcp MCP server](https://glama.ai/mcp/servers/Nikita-Pugach/som-window-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Nikita-Pugach/som-window-mcp)
 
-> Status: **v0.4** - six read-only tools: window list, accessibility tree,
+> Status: **v0.4.1** - six read-only tools: window list, accessibility tree,
 > single-element inspection, plain capture, the numbered Set-of-Mark overlay,
 > and waiting for an element to appear.
 
