@@ -103,6 +103,8 @@ def walk(
     max_nodes: int,
     include_text: bool,
     include_containers: bool = False,
+    stop_on_match: bool = False,
+    filters: dict | None = None,
 ) -> dict:
     started = time.perf_counter()
     try:
@@ -126,13 +128,17 @@ def walk(
         "errors": 0,
         "depth_reached": 0,
         "truncated": False,
+        "stopped_early": False,
     }
 
     # Breadth-first on purpose: with a fixed node budget, breadth reaches the
     # shallow controls an agent actually wants (toolbars, tabs, list items)
     # before depth-first disappears into the first menu's internals.
-    for ctrl, path, depth in iter_nodes(root, max_depth, max_nodes, stats):
-        kind = control_type(ctrl)
+    for ctrl, path, depth, kind in iter_nodes(root, max_depth, max_nodes, stats):
+        # Pruned leaf types can never be emitted unless static text is wanted,
+        # so skip the expensive Name and BoundingRectangle calls for them.
+        if kind in PRUNE and not include_text:
+            continue
         name = (safe(lambda: ctrl.Name, "") or "").strip()
         rect = rect_of(ctrl)
         if rect is None:
@@ -163,6 +169,9 @@ def walk(
                     node["offscreen"] = True
                 nodes.append(node)
                 stats["emitted"] += 1
+                if stop_on_match and matches_filters(node, filters):
+                    stats["stopped_early"] = True
+                    break
 
     # Reading order beats tree order for a human or a vision model looking at
     # the same window.
@@ -180,8 +189,30 @@ def walk(
     }
 
 
+def matches_filters(node: dict, filters: dict | None) -> bool:
+    """Same matching rules as inspector.find_elements, for early stop.
+
+    The worker runs as a standalone script, so it cannot import inspector.
+    Keep this in sync with inspector.find_elements.
+    """
+    if not filters:
+        return False
+    name = str(filters.get("name") or "").strip().casefold()
+    kind = str(filters.get("control_type") or "").strip().casefold()
+    automation_id = str(filters.get("automation_id") or "").strip().casefold()
+    if not (name or kind or automation_id):
+        return False
+    if name and name not in (node.get("name") or "").casefold():
+        return False
+    if kind and (node.get("type") or "").casefold() != kind:
+        return False
+    if automation_id and automation_id not in (node.get("id") or "").casefold():
+        return False
+    return True
+
+
 def iter_nodes(root, max_depth: int, max_nodes: int, stats: dict):
-    """Yield (control, path, depth) breadth-first, updating `stats`."""
+    """Yield (control, path, depth, kind) breadth-first, updating `stats`."""
     queue: deque[tuple[object, str, int]] = deque([(root, "", 0)])
     while queue:
         if stats["visited"] >= max_nodes:
@@ -190,9 +221,9 @@ def iter_nodes(root, max_depth: int, max_nodes: int, stats: dict):
         ctrl, path, depth = queue.popleft()
         stats["visited"] += 1
         stats["depth_reached"] = max(stats["depth_reached"], depth)
-        yield ctrl, path, depth
-
         kind = control_type(ctrl)
+        yield ctrl, path, depth, kind
+
         if depth >= max_depth or kind in PRUNE:
             continue
         try:
@@ -245,7 +276,7 @@ def element(hwnd: int, path: str, max_depth: int, max_nodes: int, max_chars: int
     stats = {"visited": 0, "errors": 0, "depth_reached": 0, "truncated": False}
 
     target = None
-    for ctrl, node_path, _depth in iter_nodes(root, max_depth, max_nodes, stats):
+    for ctrl, node_path, _depth, _kind in iter_nodes(root, max_depth, max_nodes, stats):
         if node_path == wanted:
             target = ctrl
             break
@@ -312,12 +343,15 @@ def handle(request: dict) -> dict:
         hwnd = request.get("hwnd")
         if not isinstance(hwnd, int):
             return {"ok": False, "error": "tree requires an integer hwnd"}
+        filters = request.get("filters")
         return walk(
             hwnd,
             max_depth=int(request.get("max_depth", 8)),
             max_nodes=int(request.get("max_nodes", 600)),
             include_text=bool(request.get("include_text", False)),
             include_containers=bool(request.get("include_containers", False)),
+            stop_on_match=bool(request.get("stop_on_match", False)),
+            filters=filters if isinstance(filters, dict) else None,
         )
     if cmd == "element":
         hwnd = request.get("hwnd")

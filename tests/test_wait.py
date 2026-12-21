@@ -82,7 +82,7 @@ def test_wait_returns_when_element_appears_later(clock, monkeypatch):
         "notepad", name="Save", control_type="Button", timeout=5, interval=1
     )
 
-    assert "found after 1.00s: 1 match(es)" in text
+    assert "found after 1.00s: 1 match" in text
     assert "Save" in text
     assert worker.calls == 2
 

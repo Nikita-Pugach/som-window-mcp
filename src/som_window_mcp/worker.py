@@ -125,6 +125,8 @@ class UiaWorker:
         max_nodes: int = 600,
         include_text: bool = False,
         include_containers: bool = False,
+        stop_on_match: bool = False,
+        filters: dict | None = None,
         timeout: float | None = None,
     ) -> dict:
         return self.request(
@@ -135,6 +137,8 @@ class UiaWorker:
                 "max_nodes": max_nodes,
                 "include_text": include_text,
                 "include_containers": include_containers,
+                "stop_on_match": stop_on_match,
+                "filters": filters or {},
             },
             timeout=timeout,
         )

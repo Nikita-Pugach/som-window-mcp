@@ -162,7 +162,7 @@ def test_find_elements_requires_all_filters_and_one_of_them():
 def test_wait_result_lists_matches_and_timing():
     matches = [node("0.1", name="Save")]
     text = inspector.format_wait_result(WINDOWS[0], sample_tree(matches), matches, 0.42)
-    assert "found after 0.42s: 1 match(es)" in text
+    assert "found after 0.42s: 1 match" in text
     assert "0.1" in text and "Save" in text
 
 

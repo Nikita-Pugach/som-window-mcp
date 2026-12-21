@@ -43,7 +43,7 @@ window still captures cleanly and only that window is in the image.
 | `inspect_element` | Full content of one element by path: value, bounded text, and a summary of its immediate children |
 | `capture_window` | One window's pixels, even while covered, plus the screen position of image pixel `(0,0)` |
 | `capture_som` | The same capture with a **numbered box on every interactive element**, plus a legend that maps each number to a real screen rect |
-| `wait_for_element` | Polls the tree until an element matching `name` / `control_type` / `automation_id` appears, then returns its path and rect (or a timeout with the last tree summary) |
+| `wait_for_element` | Polls the tree until an element matching `name` / `control_type` / `automation_id` appears, stops at the first match, and returns its path and rect (or a timeout with the last tree summary) |
 
 There is no click, no typing, no mouse movement, and no code execution anywhere
 in this package.

@@ -340,6 +340,14 @@ def list_windows(min_size: int = 40, include_desktop: bool = False) -> list[dict
     """Visible top-level windows in z-order, front to back."""
     foreground = user32.GetForegroundWindow()
     found: list[dict] = []
+    pid_info: dict[int, tuple[str | None, bool | None]] = {}
+
+    def process_info(pid: int) -> tuple[str | None, bool | None]:
+        # Several windows often share one process (Explorer, Chrome); open the
+        # process and its token once per enumeration, not once per window.
+        if pid not in pid_info:
+            pid_info[pid] = (process_name(pid), process_is_elevated(pid))
+        return pid_info[pid]
 
     def inspect(hwnd) -> dict | None:
         if not user32.IsWindowVisible(hwnd):
@@ -357,15 +365,16 @@ def list_windows(min_size: int = 40, include_desktop: bool = False) -> list[dict
             return None
 
         pid = window_pid(hwnd)
+        process, elevated = process_info(pid)
         return {
             "hwnd": hwnd,
             "title": title,
-            "process": process_name(pid),
+            "process": process,
             "pid": pid,
             "class": klass,
             "rect": list(rect.as_tuple()),
             "occluded": is_occluded(hwnd, rect),
-            "elevated": process_is_elevated(pid),
+            "elevated": elevated,
             "foreground": hwnd == foreground,
         }
 

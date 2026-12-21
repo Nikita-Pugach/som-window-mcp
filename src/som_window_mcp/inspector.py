@@ -255,9 +255,11 @@ def format_element(window: dict, result: dict) -> str:
 def format_wait_result(window: dict, result: dict, matches: list[dict], elapsed: float) -> str:
     """The element(s) a wait_for_element call found, with timing."""
     meta = result.get("meta", {})
+    count = len(matches)
+    label = "1 match" if count == 1 else f"{count} matches"
     lines = [
         f'window: "{window["title"][:MAX_TITLE]}" ({window["process"]}, hwnd={window["hwnd"]})',
-        f"found after {elapsed:.2f}s: {len(matches)} match(es) "
+        f"found after {elapsed:.2f}s: {label} "
         f"(visited={meta.get('visited', 0)} nodes, {meta.get('elapsed_ms', 0)}ms)",
     ]
     for node in matches[:10]:

@@ -36,7 +36,7 @@ still work); minimised windows and some GPU surfaces capture blank.
 
 mcp = MCPServer(
     "som-window-mcp",
-    version="0.4.0",
+    version="0.4.1",
     instructions=INSTRUCTIONS,
 )
 
@@ -166,7 +166,9 @@ def wait_for_element(
 
     Use this after an action that makes a dialog, menu or button appear
     asynchronously. It polls get_ui_tree until an element matches all given
-    filters, then returns its path, type, name and screen rect.
+    filters, then returns its path, type, name and screen rect. The walk stops
+    at the first matching element (breadth-first, so shallow controls first)
+    instead of reading the whole tree on every poll.
 
     name and automation_id are case-insensitive substrings; control_type is an
     exact case-insensitive type ("Button", "Edit", "Tab", ...). At least one
@@ -176,7 +178,7 @@ def wait_for_element(
 
     timeout is seconds (default 10, max 60); interval is the pause between
     polls (default 0.5, capped 0.05-5). Read-only: it only reads the tree.
-    Returns "found after ..." with up to 10 matches, or "timeout after ..."
+    Returns "found after ..." with the first match, or "timeout after ..."
     with the last tree summary.
     """
     if not win32.IS_WINDOWS:
@@ -213,6 +215,12 @@ def wait_for_element(
                     max_nodes=nodes_budget,
                     include_text=include_text,
                     include_containers=include_containers,
+                    stop_on_match=True,
+                    filters={
+                        "name": name,
+                        "control_type": control_type,
+                        "automation_id": automation_id,
+                    },
                 )
             except WorkerError as exc:
                 return f"UI Automation failed: {exc}"
