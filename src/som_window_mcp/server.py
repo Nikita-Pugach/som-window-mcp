@@ -20,10 +20,12 @@ Read-only access to Windows desktop windows.
 Typical flow:
 1. list_windows -> pick a window, get its hwnd.
 2. get_ui_tree(hwnd) -> compact list of buttons, edits, tabs with screen rects.
-3. capture_window(hwnd) -> pixels of that window only, even if it is covered.
-4. capture_som(hwnd) -> the same capture with numbered boxes on every control,
+3. inspect_element(hwnd, path) -> full content of one element by path, for
+   large documents, tables and lists.
+4. capture_window(hwnd) -> pixels of that window only, even if it is covered.
+5. capture_som(hwnd) -> the same capture with numbered boxes on every control,
    for when you need to locate something visually or in a dense layout.
-5. wait_for_element(hwnd, name=..., control_type=...) -> poll the tree until a
+6. wait_for_element(hwnd, name=..., control_type=...) -> poll the tree until a
    control appears, for UIs that settle slowly after an action.
 
 Nothing here clicks, types or moves the mouse. Coordinate space is physical
@@ -174,7 +176,8 @@ def wait_for_element(
     exact case-insensitive type ("Button", "Edit", "Tab", ...). At least one
     filter is required. control_type and automation_id are stable across
     languages; name is localized by Windows, so prefer the other two when a
-    window changes language.
+    window changes language. Only elements get_ui_tree would return are
+    matched: pass include_text=True to wait for static text.
 
     timeout is seconds (default 10, max 60); interval is the pause between
     polls (default 0.5, capped 0.05-5). Read-only: it only reads the tree.

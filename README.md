@@ -48,6 +48,9 @@ window still captures cleanly and only that window is in the image.
 There is no click, no typing, no mouse movement, and no code execution anywhere
 in this package.
 
+`wait_for_element` matches only elements that `get_ui_tree` would return. To
+wait for static text, pass `include_text=True`.
+
 ## Set-of-Mark
 
 `capture_som` draws a numbered box on each interactive control. The boxes come
