@@ -38,7 +38,7 @@ still work); minimised windows and some GPU surfaces capture blank.
 
 mcp = MCPServer(
     "som-window-mcp",
-    version="0.4.1",
+    version="0.4.2",
     instructions=INSTRUCTIONS,
 )
 

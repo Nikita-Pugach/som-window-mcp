@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "som-window-mcp"
-version = "0.4.1"
+version = "0.4.2"
 description = "Read-only MCP server that lets AI agents see Windows desktop UI: window list, UI Automation tree, and occlusion-proof screenshots."
 authors = [{ name = "Nikita Pugach" }]
 readme = "README.md"
